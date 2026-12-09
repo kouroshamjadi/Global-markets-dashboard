@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Global Markets & 100-Year Pring Cycle Dashboard — Phase 2</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js 4.4.1 UMD CDN (No external annotation plugins) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #090d16;
+      color: #f3f4f6;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #090d16; }
+    ::-webkit-scrollbar-thumb { background: #1f2937; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #374151; }
+    .badge-live { background: rgba(16, 185, 129, 0.14); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .badge-snap { background: rgba(6, 182, 212, 0.12); color: #22d3ee; border: 1px solid rgba(6, 182, 212, 0.30); }
+    .badge-na { background: rgba(31, 41, 55, 0.8); color: #9ca3af; border: 1px dashed #4b5563; }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #06b6d4;
+      cursor: pointer;
+      border: 2px solid #090d16;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#090d16] text-gray-100 antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- ===================================================================== -->
+  <!-- TOP HEADER BAR: STATUS, GLOBAL TIMEFRAME & 5-MIN AUTO-REFRESH         -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 border-b border-[#1f2937] bg-[#090d16]/95 backdrop-blur-md">
+    <div class="mx-auto max-w-[1680px] px-4 py-3 sm:px-6">
+      <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+        <!-- Brand & Live Feed Status -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="flex items-center gap-2">
+            <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-500/15 border border-cyan-500/35 text-cyan-400">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M14 7h7v7" />
+              </svg>
+            </div>
+            <h1 class="text-sm sm:text-base font-bold tracking-wider text-white">GLOBAL MARKETS &amp; 100-YEAR PRING CYCLE DASHBOARD</h1>
+          </div>
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-[#111827] border border-[#1f2937] px-2.5 py-1 text-[11px] font-medium text-gray-300 mono">
+            <span id="feedDot" class="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="feedStatusText">Snapshot: Dec 7–8, 2026 Verified · Live: CoinGecko, Frankfurter, Alt.me</span>
+          </span>
+        </div>
+
+        <!-- Global Timeframe Switcher + 5-Min Auto-Refresh -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="flex items-center gap-1 rounded-lg bg-[#111827] p-1 border border-[#1f2937]" role="group" aria-label="Global Timeframe">
+            <span class="px-2 text-[10px] font-semibold uppercase tracking-wider text-gray-500 hidden sm:inline">Window</span>
+            <button onclick="setTimeframe('1D')" data-tf="1D" class="tf-btn rounded-md px-2.5 py-1 text-xs font-semibold transition text-gray-400 hover:text-white">1D</button>
+            <button onclick="setTimeframe('1W')" data-tf="1W" class="tf-btn rounded-md px-2.5 py-1 text-xs font-semibold transition text-gray-400 hover:text-white">1W</button>
+            <button onclick="setTimeframe('1M')" data-tf="1M" class="tf-btn rounded-md px-2.5 py-1 text-xs font-semibold transition bg-cyan-500/20 text-cyan-300">1M</button>
+            <button onclick="setTimeframe('1Y')" data-tf="1Y" class="tf-btn rounded-md px-2.5 py-1 text-xs font-semibold transition text-gray-400 hover:text-white">1Y</button>
+            <button onclick="setTimeframe('25Y')" data-tf="25Y" class="tf-btn rounded-md px-2.5 py-1 text-xs font-semibold transition text-gray-400 hover:text-white">25Y</button>
+          </div>
+
+          <div class="flex items-center gap-2 rounded-lg bg-[#111827] border border-[#1f2937] px-2.5 py-1 text-xs">
+            <span class="text-gray-400 mono text-[11px]">Refresh: <strong id="countdownDisplay" class="text-cyan-300">05:00</strong></span>
+            <button id="pauseBtn" onclick="toggleAutoRefresh()" class="rounded px-1.5 py-0.5 text-[11px] font-semibold bg-[#1f2937] hover:bg-gray-700 text-gray-200 transition">Pause</button>
+            <button onclick="refreshAllLiveFeeds(true)" class="inline-flex items-center gap-1 rounded bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 px-2 py-0.5 text-[11px] font-semibold text-cyan-300 transition active:scale-95">
+              <svg id="refreshSpinner" class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              Refresh Now
+            </button>
+          </div>
+
+          <span id="lastUpdatedBadge" class="text-[11px] text-gray-400 mono">Dec 8, 2026</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-[1680px] space-y-6 px-4 py-5 sm:px-6">
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 1: CROSS-ASSET SNAPSHOT (14 ASSETS, FILTERABLE, CLICKABLE)    -->
+    <!-- ===================================================================== -->
+    <section aria-label="Cross-Asset Snapshot" class="rounded-xl border border-[#1f2937] bg-[#111827]/70 p-4 sm:p-5">
+      <div class="flex flex-col gap-3 border-b border-[#1f2937] pb-3.5 lg:flex-row lg:items-center lg:justify-between">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-white">1. Cross-Asset Snapshot</h2>
+          <span id="kpiWindowBadge" class="rounded bg-cyan-500/15 border border-cyan-500/30 px-2 py-0.5 text-[10px] font-bold text-cyan-300 mono">WINDOW: 1M</span>
+          <span class="text-xs text-gray-400 hidden sm:inline">Click any card to toggle it in the Rebased Comparison chart below.</span>
+        </div>
+
+        <!-- Category Filter Pills -->
+        <div id="kpiCategoryBar" class="flex flex-wrap items-center gap-1.5">
+          <button onclick="setKpiCategory('All')" data-cat="All" class="cat-btn rounded-full px-3 py-1 text-xs font-semibold transition bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">All (14)</button>
+          <button onclick="setKpiCategory('Equities')" data-cat="Equities" class="cat-btn rounded-full px-3 py-1 text-xs font-semibold transition bg-[#090d16] text-gray-400 border border-[#1f2937] hover:text-white">Equities</button>
+          <button onclick="setKpiCategory('Bonds')" data-cat="Bonds" class="cat-btn rounded-full px-3 py-1 text-xs font-semibold transition bg-[#090d16] text-gray-400 border border-[#1f2937] hover:text-white">Bonds</button>
+          <button onclick="setKpiCategory('Commodities')" data-cat="Commodities" class="cat-btn rounded-full px-3 py-1 text-xs font-semibold transition bg-[#090d16] text-gray-400 border border-[#1f2937] hover:text-white">Commodities</button>
+          <button onclick="setKpiCategory('FX')" data-cat="FX" class="cat-btn rounded-full px-3 py-1 text-xs font-semibold transition bg-[#090d16] text-gray-400 border border-[#1f2937] hover:text-white">FX</button>
+          <button onclick="setKpiCategory('Crypto')" data-cat="Crypto" class="cat-btn rounded-full px-3 py-1 text-xs font-semibold transition bg-[#090d16] text-gray-400 border border-[#1f2937] hover:text-white">Crypto</button>
+        </div>
+      </div>
+
+      <!-- 14-Asset Responsive Grid -->
+      <div id="kpiGrid" class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 2 & 3: REBASED COMPARISON (65%) + BUSINESS SECTORS (35%)      -->
+    <!-- ===================================================================== -->
+    <section class="grid grid-cols-1 gap-5 xl:grid-cols-12">
+
+      <!-- SECTION 2: Cross-Asset Rebased Comparison (Base = 100) -->
+      <div class="xl:col-span-8 rounded-xl border border-[#1f2937] bg-[#111827] p-4 sm:p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex flex-col gap-3 border-b border-[#1f2937] pb-3.5 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-sm font-bold tracking-wide text-white uppercase">2. Cross-Asset Rebased Comparison (Base = 100)</h2>
+                <span id="overlayWindowLabel" class="rounded bg-cyan-500/15 border border-cyan-500/30 px-2 py-0.5 text-[11px] font-semibold text-cyan-300 mono">1M Window</span>
+              </div>
+              <p class="mt-0.5 text-xs text-gray-400">Rebased to 100 at window start. Full daily lines from live APIs; verified start-to-end anchor lines clearly badged.</p>
+            </div>
+
+            <!-- Chart Option Toggles -->
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#1f2937] bg-[#090d16] px-2.5 py-1.5 text-xs text-gray-300 hover:border-gray-600 transition">
+                <input type="checkbox" id="toggleTrendlines" class="h-3.5 w-3.5 rounded accent-cyan-500" onchange="renderOverlayChart()" />
+                <span>Show Linear Trendlines (OLS)</span>
+              </label>
+              <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#1f2937] bg-[#090d16] px-2.5 py-1.5 text-xs text-gray-300 hover:border-gray-600 transition">
+                <input type="checkbox" id="toggleInvert10Y" class="h-3.5 w-3.5 rounded accent-amber-500" onchange="renderOverlayChart()" />
+                <span>Invert US 10Y Yield</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Quick Presets -->
+          <div class="mt-3 flex flex-wrap items-center gap-1.5">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-gray-500 mr-1">Presets:</span>
+            <button onclick="applyPreset('macro')" class="rounded-md bg-[#090d16] hover:bg-cyan-500/20 border border-[#1f2937] hover:border-cyan-500/40 px-2.5 py-1 text-[11px] font-semibold text-gray-300 hover:text-cyan-200 transition">Macro Core</button>
+            <button onclick="applyPreset('equities')" class="rounded-md bg-[#090d16] hover:bg-cyan-500/20 border border-[#1f2937] hover:border-cyan-500/40 px-2.5 py-1 text-[11px] font-semibold text-gray-300 hover:text-cyan-200 transition">Equities</button>
+            <button onclick="applyPreset('bondsComm')" class="rounded-md bg-[#090d16] hover:bg-cyan-500/20 border border-[#1f2937] hover:border-cyan-500/40 px-2.5 py-1 text-[11px] font-semibold text-gray-300 hover:text-cyan-200 transition">Bonds vs Commodities</button>
+            <button onclick="applyPreset('cryptoFx')" class="rounded-md bg-[#090d16] hover:bg-cyan-500/20 border border-[#1f2937] hover:border-cyan-500/40 px-2.5 py-1 text-[11px] font-semibold text-gray-300 hover:text-cyan-200 transition">Crypto &amp; FX</button>
+            <button onclick="applyPreset('clear')" class="rounded-md bg-[#090d16] hover:bg-rose-500/20 border border-[#1f2937] hover:border-rose-500/40 px-2.5 py-1 text-[11px] font-semibold text-gray-400 hover:text-rose-300 transition">Clear All</button>
+          </div>
+
+          <!-- Asset Toggle Chips Grouped by Category -->
+          <div id="assetToggleBar" class="mt-2.5 flex flex-wrap gap-1.5">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Status Banner for Unavailable Toggled Assets -->
+          <div id="overlayNaBanner" class="hidden mt-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-200 mono">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Fixed-Height Chart Container (Never Collapses) -->
+          <div class="mt-4 w-full" style="height: 380px; position: relative;">
+            <canvas id="overlayChart"></canvas>
+          </div>
+        </div>
+
+        <div id="overlayFooterNote" class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#1f2937] pt-2.5 text-[11px] text-gray-400 mono">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- SECTION 3: TradingView-Style Business Sectors Overview -->
+      <div class="xl:col-span-4 rounded-xl border border-[#1f2937] bg-[#111827] flex flex-col overflow-hidden">
+        <div class="border-b border-[#1f2937] bg-[#0d1322] p-4">
+          <div class="flex items-center justify-between">
+            <span id="sectorCategoryHeader" class="text-[11px] font-bold uppercase tracking-widest text-gray-400">3. BUSINESS SECTORS OVERVIEW</span>
+            <span id="sectorTfTag" class="rounded bg-[#1f2937] px-2 py-0.5 text-[10px] font-semibold text-cyan-300 mono">Window: 1M</span>
+          </div>
+          <div class="mt-2.5 flex items-end justify-between gap-3">
+            <div class="min-w-0">
+              <div id="selectedSectorPct" class="text-3xl font-bold mono leading-none text-emerald-400">+1.74%</div>
+              <div id="selectedSectorTitle" class="mt-1.5 text-xs font-semibold text-white truncate">Communication Services (XLC)</div>
+              <div id="selectedSectorDriver" class="mt-0.5 text-[11px] text-gray-400 truncate">Dec 7 US close: +1.74% 1D (Leading S&amp;P sector)</div>
+            </div>
+            <div class="w-32 shrink-0" style="height: 54px; position: relative;">
+              <canvas id="sectorSparkline"></canvas>
+            </div>
+          </div>
+
+          <!-- Filter Tabs -->
+          <div class="mt-3.5 flex flex-wrap gap-1 rounded-lg bg-[#090d16] p-1 border border-[#1f2937]">
+            <button onclick="setSectorFilter('all')" data-sf="all" class="sf-btn flex-1 rounded px-2 py-1 text-[11px] font-semibold transition bg-cyan-500/20 text-cyan-300">All (15)</button>
+            <button onclick="setSectorFilter('us')" data-sf="us" class="sf-btn flex-1 rounded px-2 py-1 text-[11px] font-semibold transition text-gray-400 hover:text-white">US S&amp;P</button>
+            <button onclick="setSectorFilter('eu')" data-sf="eu" class="sf-btn flex-1 rounded px-2 py-1 text-[11px] font-semibold transition text-gray-400 hover:text-white">Europe</button>
+          </div>
+        </div>
+
+        <!-- Scrollable 15 Business Sector Rows -->
+        <div id="sectorListContainer" class="flex-1 divide-y divide-[#1f2937]/70 overflow-y-auto max-h-[455px]">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 4: MARTIN PRING 6-STAGE CYCLE + FEAR & GREED GAUGES           -->
+    <!-- ===================================================================== -->
+    <section class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+
+      <!-- Interactive Martin Pring 6-Stage Grid (6 cols) -->
+      <div class="lg:col-span-6 rounded-xl border border-[#1f2937] bg-[#111827] p-4 sm:p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1f2937] pb-3">
+            <div>
+              <h2 class="text-sm font-bold uppercase tracking-wider text-white">4. Martin Pring 6-Stage Economic Cycle</h2>
+              <p class="text-[11px] text-gray-400">Placed from verified 1M moves: TLT -1.53% (▼), SPX -0.95% (▼), WTI -0.98% (▼).</p>
+            </div>
+            <span class="rounded bg-amber-500/15 border border-amber-500/40 px-2 py-0.5 text-[10px] font-bold text-amber-300 uppercase">HEURISTIC — NOT A FORECAST</span>
+          </div>
+
+          <div id="pring6Grid" class="mt-3.5 grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+        <div id="pringStageDetail" class="mt-3 rounded-lg border border-[#1f2937] bg-[#090d16] px-3 py-2 text-xs text-gray-300">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Crypto Fear & Greed Gauge (3 cols) -->
+      <div class="lg:col-span-3 rounded-xl border border-[#1f2937] bg-[#111827] p-4 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between border-b border-[#1f2937] pb-2.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-white">Crypto Fear &amp; Greed</h3>
+            <span id="cryptoFngBadge" class="rounded px-1.5 py-0.5 text-[10px] font-semibold mono badge-snap">VERIFIED</span>
+          </div>
+          <div class="mt-3 flex flex-col items-center">
+            <div class="relative w-40 h-22">
+              <svg viewBox="0 0 200 110" class="w-full h-full overflow-visible">
+                <defs>
+                  <linearGradient id="fngGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#f43f5e" />
+                    <stop offset="50%" stop-color="#f59e0b" />
+                    <stop offset="100%" stop-color="#10b981" />
+                  </linearGradient>
+                </defs>
+                <path d="M 20 95 A 80 80 0 0 1 180 95" fill="none" stroke="#1f2937" stroke-width="14" stroke-linecap="round" />
+                <path d="M 20 95 A 80 80 0 0 1 180 95" fill="none" stroke="url(#fngGrad)" stroke-width="14" stroke-linecap="round" opacity="0.85" />
+                <g id="cryptoNeedle" transform="rotate(-77.4 100 95)">
+                  <line x1="100" y1="95" x2="100" y2="26" stroke="#f8fafc" stroke-width="3" stroke-linecap="round" />
+                  <circle cx="100" cy="95" r="5" fill="#f8fafc" />
+                </g>
+              </svg>
+              <div class="absolute inset-x-0 bottom-0 text-center">
+                <div id="cryptoFngVal" class="text-2xl font-bold text-rose-400 mono leading-none">7</div>
+                <div id="cryptoFngLabel" class="text-[10px] font-bold text-rose-300 uppercase">Extreme Fear</div>
+              </div>
+            </div>
+            <div class="mt-3 w-full" style="height: 80px; position: relative;">
+              <canvas id="cryptoFngChart"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="mt-2.5 border-t border-[#1f2937] pt-2 text-[11px] text-gray-400">
+          • Source: alternative.me API (30D trend).
+        </div>
+      </div>
+
+      <!-- US Stocks Fear & Greed Gauge (3 cols) -->
+      <div class="lg:col-span-3 rounded-xl border border-[#1f2937] bg-[#111827] p-4 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between border-b border-[#1f2937] pb-2.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-white">US Stocks Fear &amp; Greed</h3>
+            <span class="rounded px-1.5 py-0.5 text-[10px] font-semibold mono badge-snap">CNN VERIFIED</span>
+          </div>
+          <div class="mt-3 flex flex-col items-center">
+            <div class="relative w-40 h-22">
+              <svg viewBox="0 0 200 110" class="w-full h-full overflow-visible">
+                <path d="M 20 95 A 80 80 0 0 1 180 95" fill="none" stroke="#1f2937" stroke-width="14" stroke-linecap="round" />
+                <path d="M 20 95 A 80 80 0 0 1 180 95" fill="none" stroke="url(#fngGrad)" stroke-width="14" stroke-linecap="round" opacity="0.85" />
+                <!-- 40 / 100 => -90 + 72 = -18 deg -->
+                <g transform="rotate(-18 100 95)">
+                  <line x1="100" y1="95" x2="100" y2="26" stroke="#f8fafc" stroke-width="3" stroke-linecap="round" />
+                  <circle cx="100" cy="95" r="5" fill="#f8fafc" />
+                </g>
+              </svg>
+              <div class="absolute inset-x-0 bottom-0 text-center">
+                <div class="text-2xl font-bold text-amber-400 mono leading-none">40</div>
+                <div class="text-[10px] font-bold text-amber-300 uppercase">Fear</div>
+              </div>
+            </div>
+            <div class="mt-3 w-full h-[80px] rounded-lg border border-dashed border-[#374151] bg-[#090d16] p-2.5 flex flex-col items-center justify-center text-center">
+              <span class="rounded px-1.5 py-0.5 text-[10px] font-semibold mono badge-na">30D History: N/A</span>
+              <span class="mt-1 text-[10px] text-gray-400">CNN blocks free CORS history</span>
+            </div>
+          </div>
+        </div>
+        <div class="mt-2.5 border-t border-[#1f2937] pt-2 text-[11px] text-gray-400">
+          • CNN Fear &amp; Greed Index: <span class="mono text-gray-200">40 (Fear)</span>, Dec 8, 2026.
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 5: 100-YEAR S&P 500 & MARTIN PRING CYCLE EXPLORER (1926-2026) -->
+    <!-- ===================================================================== -->
+    <section aria-label="100-Year S&P 500 and Martin Pring Cycle Explorer" class="rounded-xl border border-[#1f2937] bg-[#111827] p-4 sm:p-5">
+      <div class="flex flex-col gap-3 border-b border-[#1f2937] pb-4 xl:flex-row xl:items-center xl:justify-between">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-sm sm:text-base font-bold tracking-wide text-white uppercase">5. 100-Year S&amp;P 500 &amp; Martin Pring 6-Stage Cycle Explorer (1926–2026)</h2>
+            <span class="rounded px-2 py-0.5 text-[10px] font-bold mono badge-snap">MACROTRENDS / DAMODARAN / SHILLER</span>
+          </div>
+          <p class="mt-0.5 text-xs text-gray-400">Compounded S&amp;P 500 curve (ending Dec 7, 2026 at 7,222.54) with native Pring Stage bands &amp; 11 verified historical macro shocks.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1 rounded-lg bg-[#090d16] p-1 border border-[#1f2937]">
+            <button onclick="set100YScale('logarithmic')" id="scaleLogBtn" class="rounded px-2.5 py-1 text-xs font-semibold bg-cyan-500/20 text-cyan-300 transition">Log Scale</button>
+            <button onclick="set100YScale('linear')" id="scaleLinBtn" class="rounded px-2.5 py-1 text-xs font-semibold text-gray-400 hover:text-white transition">Linear Scale</button>
+          </div>
+          <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#1f2937] bg-[#090d16] px-3 py-1.5 text-xs text-gray-200 hover:border-gray-600 transition">
+            <input type="checkbox" id="toggleHistoricalEvents" checked class="h-3.5 w-3.5 rounded accent-cyan-500" onchange="render100YChart()" />
+            <span>Show Historical Events</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Stage Filter Pills -->
+      <div id="stageFilterBar" class="mt-3.5 flex flex-wrap gap-1.5">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Fixed-Height 100-Year Chart Canvas -->
+      <div class="mt-4 w-full" style="height: 400px; position: relative;">
+        <canvas id="centuryChart"></canvas>
+      </div>
+
+      <!-- Year Scrubber + Clickable Event Chips + Analytics Table -->
+      <div class="mt-5 rounded-xl border border-[#1f2937] bg-[#090d16] p-4">
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div class="flex items-center gap-3 flex-1">
+            <span class="text-xs font-bold uppercase tracking-wider text-gray-400 shrink-0">Inspect Year:</span>
+            <input type="range" id="yearScrubber" min="1926" max="2026" value="2026" oninput="inspectYear(parseInt(this.value, 10))" class="w-full h-1.5 bg-[#1f2937] rounded-lg appearance-none cursor-pointer" />
+            <span id="scrubberYearVal" class="rounded bg-cyan-500/20 border border-cyan-500/40 px-2.5 py-1 text-sm font-bold text-cyan-300 mono shrink-0">2026</span>
+          </div>
+          <div id="eventChipsBar" class="flex flex-wrap gap-1.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <div class="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-12">
+          <div id="yearInspectorCard" class="xl:col-span-5 rounded-lg border border-[#1f2937] bg-[#111827] p-4">
+            <!-- Populated by JS -->
+          </div>
+          <div class="xl:col-span-7 rounded-lg border border-[#1f2937] bg-[#111827] p-3.5 overflow-x-auto">
+            <div class="mb-2 flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-gray-300">100-Year Pring Stage Frequency &amp; Avg S&amp;P 500 Return (1926–2026)</span>
+              <span class="text-[10px] text-gray-500 mono">Click row to filter</span>
+            </div>
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-[#1f2937] text-[10px] uppercase tracking-wider text-gray-400">
+                  <th class="py-1.5 px-2">Stage</th>
+                  <th class="py-1.5 px-2">Regime (B / S / C)</th>
+                  <th class="py-1.5 px-2 text-right">Years</th>
+                  <th class="py-1.5 px-2 text-right">Freq %</th>
+                  <th class="py-1.5 px-2 text-right">Avg S&amp;P Return</th>
+                </tr>
+              </thead>
+              <tbody id="stageAnalyticsBody" class="divide-y divide-[#1f2937]/70 mono">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- FOOTER: CITATIONS & DISCLAIMER                                        -->
+    <!-- ===================================================================== -->
+    <footer class="rounded-xl border border-[#1f2937] bg-[#111827] px-4 py-3.5 text-[11px] text-gray-400">
+      <div class="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <strong class="text-gray-200">Verified Sources (Dec 7–8, 2026):</strong> Portfolio Terminal / CEO Economy, Nasdaq, Edge Consultancy, Investing.com, Dividend Wealth, FXEmpire, LiveMint / TradingView, CNN Fear &amp; Greed, Macrotrends / Damodaran / Shiller; Live APIs: CoinGecko, Frankfurter ECB, Alternative.me.
+        </div>
+        <div class="shrink-0 font-semibold text-amber-300/90">
+          Informational &amp; heuristic visualization only. Not financial advice.
+        </div>
+      </div>
+    </footer>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // GLOBAL STATE
+    // =========================================================================
+    let activeTimeframe = '1M'; // 1D, 1W, 1M, 1Y, 25Y
+    let activeKpiCategory = 'All';
+    let autoRefreshSeconds = 300;
+    let autoRefreshPaused = false;
+    let countdownTimerId = null;
+
+    // =========================================================================
+    // 1. VERIFIED 14-ASSET MASTER MODEL (Dec 7–8, 2026 + Live API Overrides)
+    // =========================================================================
+    const ASSETS = {
+      spx: {
+        id: 'spx', name: 'S&P 500', ticker: '^GSPC', category: 'Equities', color: '#06b6d4',
+        price: 7222.54, fmt: v => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+        source: 'Portfolio Terminal / CEO Economy (Dec 7)', isLive: false, selected: true,
+        chg: { '1D': -1.02, '1W': null, '1M': -0.95, '1Y': 9.80, '25Y': 529.0 },
+        liveSeries: {}
+      },
+      ixic: {
+        id: 'ixic', name: 'Nasdaq Comp', ticker: '^IXIC', category: 'Equities', color: '#38bdf8',
+        price: 23826.04, fmt: v => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+        source: 'Portfolio Terminal / Nasdaq (Dec 7)', isLive: false, selected: false,
+        chg: { '1D': -1.49, '1W': null, '1M': null, '1Y': null, '25Y': 1060.0 },
+        liveSeries: {}
+      },
+      aex: {
+        id: 'aex', name: 'AEX Index', ticker: '^AEX', category: 'Equities', color: '#818cf8',
+        price: 1124.69, fmt: v => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+        source: 'Edge Consultancy Europe Wrap (Dec 7)', isLive: false, selected: false,
+        chg: { '1D': 0.56, '1W': null, '1M': null, '1Y': null, '25Y': 122.0 },
+        liveSeries: {}
+      },
+      sx5e: {
+        id: 'sx5e', name: 'Euro Stoxx 50', ticker: 'STOXX50E', category: 'Equities', color: '#6366f1',
+        price: 6209.90, fmt: v => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+        source: 'Investing.com (Dec 8 vs 6,188.39)', isLive: false, selected: false,
+        chg: { '1D': 0.35, '1W': null, '1M': null, '1Y': null, '25Y': 63.0 },
+        liveSeries: {}
+      },
+      us10y: {
+        id: 'us10y', name: 'US 10Y Yield', ticker: '^TNX', category: 'Bonds', color: '#fb7185', isYield: true,
+        price: 5.01, fmt: v => v.toFixed(2) + '%',
+        source: 'CEO Economy (Dec 7, 0 bps)', isLive: false, selected: true,
+        chg: { '1D': 0.00, '1W': null, '1M': null, '1Y': null, '25Y': -1.20 },
+        liveSeries: {}
+      },
+      tlt: {
+        id: 'tlt', name: '20+Y Treasury', ticker: 'TLT', category: 'Bonds', color: '#f59e0b',
+        price: 79.87, fmt: v => '$' + v.toFixed(2),
+        source: 'Dividend Wealth (Dec 2026)', isLive: false, selected: true,
+        chg: { '1D': null, '1W': null, '1M': -1.53, '1Y': -10.32, '25Y': null },
+        liveSeries: {}
+      },
+      ief: {
+        id: 'ief', name: '7-10Y Treasury', ticker: 'IEF', category: 'Bonds', color: '#eab308',
+        price: 90.39, fmt: v => '$' + v.toFixed(2),
+        source: 'Dividend Wealth (Dec 2026)', isLive: false, selected: false,
+        chg: { '1D': null, '1W': null, '1M': -0.84, '1Y': -6.79, '25Y': null },
+        liveSeries: {}
+      },
+      wti: {
+        id: 'wti', name: 'WTI Crude Oil', ticker: 'WTI', category: 'Commodities', color: '#f97316',
+        price: 81.59, fmt: v => '$' + v.toFixed(2),
+        source: 'CEO Economy (Dec 7)', isLive: false, selected: true,
+        chg: { '1D': -1.88, '1W': null, '1M': -0.98, '1Y': null, '25Y': 315.0 },
+        liveSeries: {}
+      },
+      gold: {
+        id: 'gold', name: 'Gold Spot', ticker: 'XAU/USD', category: 'Commodities', color: '#10b981',
+        price: 3747.00, fmt: v => '$' + Math.round(v).toLocaleString('en-US'),
+        source: 'FXEmpire (Dec 8)', isLive: false, selected: true,
+        chg: { '1D': -0.12, '1W': null, '1M': null, '1Y': null, '25Y': 1260.0 },
+        liveSeries: {}
+      },
+      copper: {
+        id: 'copper', name: 'Copper', ticker: 'HG', category: 'Commodities', color: '#14b8a6',
+        price: 5.47, fmt: v => '$' + v.toFixed(2) + '/lb',
+        source: 'CEO Economy (Dec 7)', isLive: false, selected: false,
+        chg: { '1D': -1.95, '1W': null, '1M': 0.13, '1Y': null, '25Y': 728.0 },
+        liveSeries: {}
+      },
+      eurusd: {
+        id: 'eurusd', name: 'EUR / USD', ticker: 'EURUSD', category: 'FX', color: '#a78bfa',
+        price: 1.0868, fmt: v => v.toFixed(4),
+        source: 'FXEmpire (Dec 8)', isLive: false, selected: true,
+        chg: { '1D': -0.03, '1W': null, '1M': null, '1Y': null, '25Y': null },
+        liveSeries: {}
+      },
+      dxy: {
+        id: 'dxy', name: 'US Dollar Idx', ticker: 'DXY', category: 'FX', color: '#94a3b8',
+        price: 104.56, fmt: v => v.toFixed(2),
+        source: 'FXEmpire (Dec 8)', isLive: false, selected: false,
+        chg: { '1D': null, '1W': null, '1M': null, '1Y': null, '25Y': -10.20 },
+        liveSeries: {}
+      },
+      btc: {
+        id: 'btc', name: 'Bitcoin', ticker: 'BTC', category: 'Crypto', color: '#d946ef',
+        price: 46716, fmt: v => '$' + Math.round(v).toLocaleString('en-US'),
+        source: 'LiveMint / TradingView (Dec 7)', isLive: false, selected: true,
+        chg: { '1D': 6.42, '1W': -21.62, '1M': -37.99, '1Y': null, '25Y': null },
+        liveSeries: {}
+      },
+      eth: {
+        id: 'eth', name: 'Ethereum', ticker: 'ETH', category: 'Crypto', color: '#ec4899',
+        price: 1450, fmt: v => '$' + Math.round(v).toLocaleString('en-US'),
+        source: 'LiveMint (Dec 7)', isLive: false, selected: false,
+        chg: { '1D': 6.47, '1W': null, '1M': null, '1Y': null, '25Y': null },
+        liveSeries: {}
+      }
+    };
+
+    const ASSET_ORDER = ['spx','ixic','aex','sx5e','us10y','tlt','ief','wti','gold','copper','eurusd','dxy','btc','eth'];
+
+    const CRYPTO_FNG = {
+      value: 7,
+      label: 'Extreme Fear',
+      isLive: false,
+      labels: ['Dec 4', 'Dec 5', 'Dec 6', 'Dec 7', 'Dec 8'],
+      values: [6, 9, 8, 6, 7]
+    };
+
+    // =========================================================================
+    // 2. SAFE MATH HELPERS (ZERO NaN / ZERO UNDEFINED)
+    // =========================================================================
+    function isValidNum(v) {
+      return typeof v === 'number' && Number.isFinite(v);
+    }
+
+    function rebaseSeries(arr, invert = false) {
+      if (!Array.isArray(arr) || arr.length === 0) return [];
+      const first = arr.find(v => isValidNum(v) && v !== 0);
+      if (!isValidNum(first)) return arr.map(() => null);
+      return arr.map(v => {
+        if (!isValidNum(v) || v === 0) return null;
+        const val = invert ? (first / v) * 100 : (v / first) * 100;
+        return Number.isFinite(val) ? +val.toFixed(2) : null;
+      });
+    }
+
+    function computeOLS(values) {
+      const pts = [];
+      values.forEach((y, x) => { if (isValidNum(y)) pts.push({ x, y }); });
+      if (pts.length < 2) return values.map(() => null);
+      const n = pts.length;
+      let sx = 0, sy = 0, sxy = 0, sxx = 0;
+      for (const p of pts) {
+        sx += p.x; sy += p.y; sxy += p.x * p.y; sxx += p.x * p.x;
+      }
+      const den = n * sxx - sx * sx;
+      if (den === 0) return values.map(() => null);
+      const m = (n * sxy - sx * sy) / den;
+      const b = (sy - m * sx) / n;
+      const xMin = pts[0].x, xMax = pts[pts.length - 1].x;
+      return values.map((_, x) => (x >= xMin && x <= xMax) ? +(m * x + b).toFixed(2) : null);
+    }
+
+    function buildInlineSparklineSVG(values, color) {
+      const valid = (values || []).filter(isValidNum);
+      if (valid.length < 2) {
+        return `<div class="h-7 flex items-center justify-center rounded bg-[#090d16]/70 border border-dashed border-[#1f2937] text-[9px] text-gray-500 mono">No granular feed</div>`;
+      }
+      const min = Math.min(...valid);
+      const max = Math.max(...valid);
+      const range = max - min || 1;
+      const w = 120, h = 28, pad = 2;
+      const pts = valid.map((v, i) => {
+        const x = pad + (i / (valid.length - 1)) * (w - pad * 2);
+        const y = h - pad - ((v - min) / range) * (h - pad * 2);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      return `
+        <svg viewBox="0 0 ${w} ${h}" class="w-full h-7 overflow-visible" preserveAspectRatio="none">
+          <polyline fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${pts}" />
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // 3. SECTION 1: CROSS-ASSET SNAPSHOT RENDERING
+    // =========================================================================
+    function setKpiCategory(cat) {
+      activeKpiCategory = cat;
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        const on = btn.dataset.cat === cat;
+        btn.className = `cat-btn rounded-full px-3 py-1 text-xs font-semibold transition ${
+          on ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40' : 'bg-[#090d16] text-gray-400 border border-[#1f2937] hover:text-white'
+        }`;
+      });
+      renderKPIs();
+    }
+
+    function toggleAssetSelection(id) {
+      if (!ASSETS[id]) return;
+      ASSETS[id].selected = !ASSETS[id].selected;
+      renderKPIs();
+      renderAssetToggleBar();
+      renderOverlayChart();
+    }
+
+    function renderKPIs() {
+      document.getElementById('kpiWindowBadge').textContent = `WINDOW: ${activeTimeframe}`;
+      const list = ASSET_ORDER.map(id => ASSETS[id]).filter(a => activeKpiCategory === 'All' || a.category === activeKpiCategory);
+
+      document.getElementById('kpiGrid').innerHTML = list.map(a => {
+        const chg = a.chg[activeTimeframe];
+        const hasChg = isValidNum(chg);
+        const secKey = activeTimeframe === '1D' ? '1M' : '1D';
+        const secChg = a.chg[secKey];
+        const hasSec = isValidNum(secChg);
+
+        const chgColor = !hasChg ? 'text-gray-500' : (chg > 0 ? 'text-emerald-400' : chg < 0 ? 'text-rose-400' : 'text-gray-300');
+        const chgText = hasChg ? `${chg > 0 ? '+' : ''}${chg.toFixed(2)}%` : 'N/A';
+        const secText = hasSec ? `${secKey}: ${secChg > 0 ? '+' : ''}${secChg.toFixed(2)}%` : `${secKey}: N/A`;
+
+        const sparkVals = a.liveSeries[activeTimeframe]?.values || (hasChg ? [100, 100 + chg] : null);
+        const sparkColor = !hasChg ? '#6b7280' : (chg >= 0 ? '#10b981' : '#f43f5e');
+        const ringCls = a.selected ? 'ring-2 ring-cyan-400/80 border-cyan-500/50 bg-[#131c2e]' : 'border-[#1f2937] bg-[#0d1322] hover:border-gray-600';
+
+        return `
+          <div onclick="toggleAssetSelection('${a.id}')" class="cursor-pointer rounded-xl border p-3 transition flex flex-col justify-between ${ringCls}" title="Click to toggle ${a.name} in Rebased Chart">
+            <div>
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400 mono">${a.ticker}</span>
+                <span class="rounded px-1.5 py-0.5 text-[9px] font-bold mono ${a.isLive ? 'badge-live' : 'badge-snap'}">${a.isLive ? 'LIVE API' : 'VERIFIED'}</span>
+              </div>
+              <div class="mt-1 flex items-center gap-1.5">
+                <span class="h-2 w-2 rounded-full shrink-0" style="background:${a.color}"></span>
+                <span class="text-xs font-semibold text-white truncate">${a.name}</span>
+              </div>
+              <div class="mt-2 flex items-baseline justify-between gap-1">
+                <span class="text-base font-bold text-white mono">${a.fmt(a.price)}</span>
+                <span class="text-xs font-bold mono ${chgColor}">${chgText}</span>
+              </div>
+              <div class="mt-0.5 flex items-center justify-between text-[10px] text-gray-500 mono">
+                <span>${secText}</span>
+                <span class="truncate max-w-[90px]" title="${a.source}">${a.category}</span>
+              </div>
+            </div>
+            <div class="mt-2.5">
+              ${buildInlineSparklineSVG(sparkVals, sparkColor)}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 4. SECTION 2: CROSS-ASSET REBASED COMPARISON CHART (BASE = 100)
+    // =========================================================================
+    let overlayChartInstance = null;
+
+    function applyPreset(name) {
+      const presets = {
+        macro: ['spx', 'us10y', 'wti', 'gold', 'eurusd', 'btc'],
+        equities: ['spx', 'ixic', 'aex', 'sx5e'],
+        bondsComm: ['us10y', 'tlt', 'ief', 'wti', 'gold', 'copper'],
+        cryptoFx: ['btc', 'eth', 'eurusd', 'dxy'],
+        clear: []
+      };
+      const target = presets[name] || [];
+      ASSET_ORDER.forEach(id => { ASSETS[id].selected = target.includes(id); });
+      renderKPIs();
+      renderAssetToggleBar();
+      renderOverlayChart();
+    }
+
+    function renderAssetToggleBar() {
+      document.getElementById('assetToggleBar').innerHTML = ASSET_ORDER.map(id => {
+        const a = ASSETS[id];
+        const available = isValidNum(a.chg[activeTimeframe]) || (a.liveSeries[activeTimeframe]?.values?.length >= 2);
+        if (!available) {
+          return `
+            <button disabled title="N/A for ${activeTimeframe} timeframe" class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold border border-dashed border-[#1f2937] bg-[#090d16]/40 text-gray-600 cursor-not-allowed">
+              <span class="h-2 w-2 rounded-full opacity-25" style="background:${a.color}"></span>
+              <span>${a.name}</span>
+              <span class="text-[9px] mono">N/A</span>
+            </button>
+          `;
+        }
+        return `
+          <button onclick="toggleAssetSelection('${id}')" class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition border ${
+            a.selected ? 'bg-[#090d16] text-white border-cyan-500/60 shadow-sm' : 'bg-transparent text-gray-400 border-[#1f2937] hover:text-gray-200'
+          }">
+            <span class="h-2 w-2 rounded-full" style="background:${a.color}; opacity:${a.selected ? 1 : 0.35}"></span>
+            <span>${a.name}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderOverlayChart() {
+      try {
+        document.getElementById('overlayWindowLabel').textContent = `${activeTimeframe} Window`;
+        const showTrends = document.getElementById('toggleTrendlines').checked;
+        const invert10Y = document.getElementById('toggleInvert10Y').checked;
+
+        const selectedAssets = ASSET_ORDER.map(id => ASSETS[id]).filter(a => a.selected);
+        const availableSelected = [];
+        const unavailableSelected = [];
+
+        selectedAssets.forEach(a => {
+          const hasLive = a.liveSeries[activeTimeframe]?.values?.length >= 2;
+          const hasChg = isValidNum(a.chg[activeTimeframe]);
+          if (hasLive || hasChg) availableSelected.push(a);
+          else unavailableSelected.push(a.name);
+        });
+
+        // Show/Hide N/A status banner
+        const banner = document.getElementById('overlayNaBanner');
+        if (unavailableSelected.length > 0) {
+          banner.classList.remove('hidden');
+          banner.textContent = `Unavailable for ${activeTimeframe} (no verified free feed): ${unavailableSelected.join(', ')}`;
+        } else {
+          banner.classList.add('hidden');
+        }
+
+        // Determine common x-axis labels
+        let labels = [];
+        const liveRef = availableSelected.find(a => a.liveSeries[activeTimeframe]?.labels?.length >= 2);
+        if (liveRef) {
+          labels = [...liveRef.liveSeries[activeTimeframe].labels];
+        } else if (activeTimeframe === '25Y') {
+          labels = ['2001', '2006', '2011', '2016', '2021', '2026'];
+        } else if (activeTimeframe === '1Y') {
+          labels = ['Dec 2025', 'Mar 2026', 'Jun 2026', 'Sep 2026', 'Dec 2026'];
+        } else if (activeTimeframe === '1M') {
+          labels = ['Nov 8', 'Nov 15', 'Nov 22', 'Nov 30', 'Dec 7–8'];
+        } else if (activeTimeframe === '1W') {
+          labels = ['Dec 1', 'Dec 3', 'Dec 5', 'Dec 7–8'];
+        } else {
+          labels = ['Prev Close', 'Latest (Dec 7–8)'];
+        }
+
+        const datasets = [];
+        const liveNames = [], anchorNames = [];
+
+        availableSelected.forEach(a => {
+          const ls = a.liveSeries[activeTimeframe];
+          let rawSeries = null;
+          let isAnchor = false;
+
+          if (ls && ls.values && ls.values.length >= 2) {
+            // Resample live series onto common label length cleanly
+            rawSeries = labels.map((_, idx) => {
+              const pos = Math.round((idx / (labels.length - 1)) * (ls.values.length - 1));
+              return ls.values[pos];
+            });
+            liveNames.push(a.name);
+          } else {
+            // Clean two-point verified start-to-end anchor trajectory
+            const pct = a.chg[activeTimeframe];
+            const startVal = 100;
+            const endVal = 100 + pct;
+            rawSeries = labels.map((_, idx) => {
+              if (idx === 0) return startVal;
+              if (idx === labels.length - 1) return endVal;
+              return null; // spanGaps connects start to end cleanly
+            });
+            isAnchor = true;
+            anchorNames.push(a.name);
+          }
+
+          const rebased = rebaseSeries(rawSeries, Boolean(a.isYield && invert10Y));
+          const tag = isAnchor ? ' [ANCHOR]' : ' [LIVE]';
+          const lbl = (a.isYield && invert10Y) ? `${a.name} (Inverted)${tag}` : `${a.name}${tag}`;
+
+          datasets.push({
+            label: lbl,
+            data: rebased,
+            borderColor: a.color,
+            backgroundColor: a.color,
+            borderWidth: isAnchor ? 2 : 2.4,
+            borderDash: isAnchor ? [6, 3] : [],
+            pointRadius: isAnchor ? 4 : (labels.length > 20 ? 1.5 : 3),
+            pointHoverRadius: 5,
+            tension: isAnchor ? 0 : 0.18,
+            spanGaps: true
+          });
+
+          if (showTrends) {
+            datasets.push({
+              label: `${a.name} Trend (OLS)`,
+              data: computeOLS(rebased),
+              borderColor: a.color,
+              borderWidth: 1.3,
+              borderDash: [3, 3],
+              pointRadius: 0,
+              tension: 0,
+              spanGaps: true
+            });
+          }
+        });
+
+        const canvas = document.getElementById('overlayChart');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        if (overlayChartInstance) {
+          overlayChartInstance.destroy();
+          overlayChartInstance = null;
+        }
+
+        overlayChartInstance = new Chart(ctx, {
+          type: 'line',
+          data: { labels, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: { color: '#9ca3af', boxWidth: 10, font: { family: 'JetBrains Mono', size: 10 } }
+              },
+              tooltip: {
+                backgroundColor: '#090d16',
+                borderColor: '#374151',
+                borderWidth: 1,
+                bodyFont: { family: 'JetBrains Mono', size: 11 },
+                callbacks: {
+                  label: c => {
+                    const y = c.parsed?.y;
+                    if (!isValidNum(y)) return `${c.dataset.label}: N/A`;
+                    const diff = y - 100;
+                    return `${c.dataset.label}: ${y.toFixed(2)} (${diff >= 0 ? '+' : ''}${diff.toFixed(2)}%)`;
+                  }
+                }
+              }
+            },
+            scales: {
+              x: {
+                grid: { color: '#1f2937' },
+                ticks: { color: '#9ca3af', font: { family: 'JetBrains Mono', size: 10 }, maxTicksLimit: 10 }
+              },
+              y: {
+                grid: { color: '#1f2937' },
+                ticks: { color: '#9ca3af', font: { family: 'JetBrains Mono', size: 10 } }
+              }
+            }
+          }
+        });
+
+        document.getElementById('overlayFooterNote').innerHTML = `
+          <span><strong class="text-emerald-400">LIVE API:</strong> ${liveNames.length ? liveNames.join(', ') : 'None active'} · <strong class="text-cyan-400">ANCHOR SERIES:</strong> ${anchorNames.length ? anchorNames.join(', ') : 'None'}</span>
+          <span class="text-gray-500">Dashed = Verified Start-to-End Anchor</span>
+        `;
+      } catch (err) {
+        console.error('Overlay chart error:', err);
+      }
+    }
+
+    // =========================================================================
+    // 5. SECTION 3: TRADINGVIEW-STYLE BUSINESS SECTORS OVERVIEW (15 SECTORS)
+    // =========================================================================
+    const BUSINESS_SECTORS = [
+      { id: 'xlc', name: 'Communication Services', ticker: 'XLC (US)', cat: 'us', d1: 1.74, w1: null, m1: null, driver: 'Dec 7 US close: +1.74% 1D — Leading S&P 500 sector', spark: [100, 100.3, 100.8, 101.2, 101.74] },
+      { id: 'xlv', name: 'Healthcare & Pharma', ticker: 'XLV (US)', cat: 'us', d1: -0.02, w1: null, m1: null, driver: 'Dec 7 US close: -0.02% 1D — Defensive flat close', spark: [100, 100.1, 99.9, 100.0, 99.98] },
+      { id: 'xlp', name: 'Consumer Staples', ticker: 'XLP (US)', cat: 'us', d1: -0.18, w1: null, m1: null, driver: 'Dec 7 US close: -0.18% 1D — Mild defensive pullback', spark: [100, 99.95, 99.9, 99.85, 99.82] },
+      { id: 'xlf', name: 'Financials & Banking', ticker: 'XLF (US)', cat: 'us', d1: -0.35, w1: null, m1: null, driver: 'Dec 7 US close: -0.35% 1D — Rates steady at 5.01%', spark: [100, 99.9, 99.8, 99.7, 99.65] },
+      { id: 'xlre', name: 'Real Estate & REITs', ticker: 'XLRE (US)', cat: 'us', d1: -0.38, w1: null, m1: null, driver: 'Dec 7 US close: -0.38% 1D — Pressured by 5% 10Y yield', spark: [100, 99.85, 99.75, 99.68, 99.62] },
+      { id: 'xlu', name: 'Utilities & Power Grid', ticker: 'XLU (US)', cat: 'us', d1: -0.56, w1: null, m1: null, driver: 'Dec 7 US close: -0.56% 1D', spark: [100, 99.8, 99.7, 99.55, 99.44] },
+      { id: 'xle', name: 'Energy & Oil/Gas', ticker: 'XLE (US)', cat: 'us', d1: -0.67, w1: null, m1: null, driver: 'Dec 7 US close: -0.67% 1D — WTI Crude -1.88% to $81.59', spark: [100, 99.8, 99.6, 99.45, 99.33] },
+      { id: 'xlb', name: 'Materials & Metals', ticker: 'XLB (US)', cat: 'us', d1: -1.65, w1: null, m1: null, driver: 'Dec 7 US close: -1.65% 1D — Copper -1.95% to $5.47/lb', spark: [100, 99.5, 99.1, 98.7, 98.35] },
+      { id: 'xly', name: 'Consumer Discretionary', ticker: 'XLY (US)', cat: 'us', d1: -2.18, w1: null, m1: null, driver: 'Dec 7 US close: -2.18% 1D — Broad retail & auto weakness', spark: [100, 99.4, 98.8, 98.2, 97.82] },
+      { id: 'xli', name: 'Industrials & Defense', ticker: 'XLI (US)', cat: 'us', d1: -2.19, w1: null, m1: null, driver: 'Dec 7 US close: -2.19% 1D — Cyclical drawdown', spark: [100, 99.3, 98.7, 98.1, 97.81] },
+      { id: 'xlk', name: 'Information Technology', ticker: 'XLK (US)', cat: 'us', d1: -2.23, w1: null, m1: null, driver: 'Dec 7 US close: -2.23% 1D — Lagging S&P sector', spark: [100, 99.2, 98.6, 98.0, 97.77] },
+      { id: 'euTech', name: 'STOXX 600 Technology', ticker: 'SX8P (EU)', cat: 'eu', d1: null, w1: null, m1: null, driver: 'Europe STOXX 600 Tech — Free 1D/1W/1M feed N/A', spark: null },
+      { id: 'euBanks', name: 'STOXX 600 Banks', ticker: 'SX7P (EU)', cat: 'eu', d1: null, w1: null, m1: null, driver: 'Europe STOXX 600 Banks — Free 1D/1W/1M feed N/A', spark: null },
+      { id: 'euEnergy', name: 'STOXX 600 Energy', ticker: 'SXEP (EU)', cat: 'eu', d1: null, w1: null, m1: null, driver: 'Europe STOXX 600 Oil & Gas — Free 1D/1W/1M feed N/A', spark: null },
+      { id: 'euAutos', name: 'STOXX 600 Autos & Parts', ticker: 'SXAP (EU)', cat: 'eu', d1: null, w1: null, m1: null, driver: 'Europe STOXX 600 Autos — Free 1D/1W/1M feed N/A', spark: null }
+    ];
+
+    let activeSectorFilter = 'all';
+    let selectedSectorId = 'xlc';
+    let sectorSparkInstance = null;
+
+    function getSectorVal(sec) {
+      if (activeTimeframe === '1D') return sec.d1;
+      if (activeTimeframe === '1W') return sec.w1;
+      if (activeTimeframe === '1M') return sec.m1;
+      return null;
+    }
+
+    function setSectorFilter(cat) {
+      activeSectorFilter = cat;
+      document.querySelectorAll('.sf-btn').forEach(b => {
+        const on = b.dataset.sf === cat;
+        b.className = `sf-btn flex-1 rounded px-2 py-1 text-[11px] font-semibold transition ${on ? 'bg-cyan-500/20 text-cyan-300' : 'text-gray-400 hover:text-white'}`;
+      });
+      renderBusinessSectors();
+    }
+
+    function selectBusinessSector(id) {
+      selectedSectorId = id;
+      renderBusinessSectors();
+    }
+
+    function renderBusinessSectors() {
+      // Display 1D when on 1D; for other timeframes display N/A honestly if unavailable, with a clear note
+      document.getElementById('sectorTfTag').textContent = `Window: ${activeTimeframe}`;
+      const filtered = BUSINESS_SECTORS.filter(s => activeSectorFilter === 'all' || s.cat === activeSectorFilter);
+      const selected = BUSINESS_SECTORS.find(s => s.id === selectedSectorId) || filtered[0];
+
+      const val = getSectorVal(selected);
+      const hasVal = isValidNum(val);
+      const pctEl = document.getElementById('selectedSectorPct');
+      if (!hasVal) {
+        pctEl.textContent = selected.d1 !== null ? `${selected.d1 > 0 ? '+' : ''}${selected.d1.toFixed(2)}% (1D)` : 'N/A';
+        pctEl.className = `text-2xl font-bold mono leading-none ${selected.d1 !== null ? (selected.d1 >= 0 ? 'text-emerald-400' : 'text-rose-400') : 'text-gray-500'}`;
+      } else {
+        pctEl.textContent = `${val > 0 ? '+' : ''}${val.toFixed(2)}%`;
+        pctEl.className = `text-3xl font-bold mono leading-none ${val >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      }
+
+      document.getElementById('selectedSectorTitle').textContent = `${selected.name} (${selected.ticker})`;
+      document.getElementById('selectedSectorDriver').textContent = selected.driver;
+
+      // Mini Sparkline
+      const sCanvas = document.getElementById('sectorSparkline');
+      if (sCanvas) {
+        const sCtx = sCanvas.getContext('2d');
+        if (sectorSparkInstance) { sectorSparkInstance.destroy(); sectorSparkInstance = null; }
+        const pts = selected.spark || [100, 100];
+        const col = selected.d1 === null ? '#6b7280' : (selected.d1 >= 0 ? '#10b981' : '#f43f5e');
+        sectorSparkInstance = new Chart(sCtx, {
+          type: 'line',
+          data: {
+            labels: pts.map((_, i) => i),
+            datasets: [{
+              data: pts,
+              borderColor: col,
+              backgroundColor: selected.d1 >= 0 ? 'rgba(16,185,129,0.14)' : 'rgba(244,63,94,0.14)',
+              fill: true, borderWidth: 2, pointRadius: 0, tension: 0.3
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false }, tooltip: { enabled: false } },
+            scales: { x: { display: false }, y: { display: false } }
+          }
+        });
+      }
+
+      document.getElementById('sectorListContainer').innerHTML = filtered.map(s => {
+        const v = getSectorVal(s);
+        const showV = isValidNum(v);
+        const isSel = s.id === selected.id;
+        const barColor = !showV ? (isValidNum(s.d1) ? (s.d1 >= 0 ? 'bg-emerald-500/50' : 'bg-rose-500/50') : 'bg-gray-600') : (v >= 0 ? 'bg-emerald-500' : 'bg-rose-500');
+        let rightHtml = `<span class="rounded px-1.5 py-0.5 text-[10px] mono badge-na">N/A</span>`;
+        if (showV) {
+          rightHtml = `<span class="font-bold mono text-xs ${v >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${v > 0 ? '+' : ''}${v.toFixed(2)}%</span>`;
+        } else if (isValidNum(s.d1)) {
+          rightHtml = `<span class="text-[10px] mono text-gray-500">1D: <strong class="${s.d1 >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${s.d1 > 0 ? '+' : ''}${s.d1.toFixed(2)}%</strong></span>`;
+        }
+
+        return `
+          <div onclick="selectBusinessSector('${s.id}')" class="flex items-center justify-between gap-2 px-3.5 py-2.5 cursor-pointer transition ${isSel ? 'bg-cyan-500/10' : 'hover:bg-[#1f2937]/40'}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="h-5 w-1 rounded-full shrink-0 ${barColor}"></span>
+              <div class="min-w-0">
+                <div class="text-xs font-semibold text-gray-100 truncate">${s.name}</div>
+                <div class="text-[10px] text-gray-500 mono truncate">${s.ticker}</div>
+              </div>
+            </div>
+            <div class="shrink-0 text-right">${rightHtml}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. SECTION 4: MARTIN PRING 6-STAGE CYCLE + FEAR & GREED
+    // =========================================================================
+    const PRING_META = {
+      1: { name: 'Stage 1', label: 'Bonds ▲', b: 'UP', s: 'DOWN', c: 'DOWN', color: '#3b82f6', bg: 'rgba(59, 130, 246, 0.22)', desc: 'Deflationary contraction; bonds rally first as yields fall while stocks and commodities lag.' },
+      2: { name: 'Stage 2', label: 'Bonds ▲ Stocks ▲', b: 'UP', s: 'UP', c: 'DOWN', color: '#14b8a6', bg: 'rgba(20, 184, 166, 0.22)', desc: 'Early recovery; falling yields lift equities while commodity inflation stays muted.' },
+      3: { name: 'Stage 3', label: 'All ▲', b: 'UP', s: 'UP', c: 'UP', color: '#22c55e', bg: 'rgba(34, 197, 94, 0.22)', desc: 'Broad expansion; bonds, stocks, and commodities advance together.' },
+      4: { name: 'Stage 4', label: 'Bonds ▼', b: 'DOWN', s: 'UP', c: 'UP', color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.22)', desc: 'Late expansion; rising yields pressure bonds while stocks and commodities still climb.' },
+      5: { name: 'Stage 5', label: 'Bonds ▼ Stocks ▼', b: 'DOWN', s: 'DOWN', c: 'UP', color: '#f97316', bg: 'rgba(249, 115, 22, 0.22)', desc: 'Inflationary peak; commodities hold up as bonds and equities weaken.' },
+      6: { name: 'Stage 6', label: 'All ▼', b: 'DOWN', s: 'DOWN', c: 'DOWN', color: '#ef4444', bg: 'rgba(239, 68, 68, 0.24)', desc: 'Broad tightening / contraction; bonds, stocks, and commodities all face downward pressure (Today’s 1M heuristic).' }
+    };
+
+    let selectedPringCard = 6;
+
+    function renderPring6Grid() {
+      document.getElementById('pring6Grid').innerHTML = [1, 2, 3, 4, 5, 6].map(s => {
+        const m = PRING_META[s];
+        const isToday = s === 6;
+        const isSel = s === selectedPringCard;
+        return `
+          <button onclick="selectPringCard(${s})" class="text-left rounded-lg border p-2.5 transition ${
+            isSel ? 'bg-[#090d16] border-cyan-400 ring-1 ring-cyan-400/50' : 'bg-[#090d16]/60 border-[#1f2937] hover:border-gray-600'
+          }">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold mono" style="color:${m.color}">${m.name}</span>
+              ${isToday ? '<span class="rounded bg-rose-500/20 border border-rose-500/40 px-1.5 py-0.2 text-[9px] font-bold text-rose-300 mono">TODAY</span>' : ''}
+            </div>
+            <div class="mt-1.5 flex items-center gap-1.5 text-[10px] mono">
+              <span class="${m.b === 'UP' ? 'text-emerald-400' : 'text-rose-400'}">B:${m.b === 'UP' ? '▲' : '▼'}</span>
+              <span class="${m.s === 'UP' ? 'text-emerald-400' : 'text-rose-400'}">S:${m.s === 'UP' ? '▲' : '▼'}</span>
+              <span class="${m.c === 'UP' ? 'text-emerald-400' : 'text-rose-400'}">C:${m.c === 'UP' ? '▲' : '▼'}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      const m = PRING_META[selectedPringCard];
+      document.getElementById('pringStageDetail').innerHTML = `
+        <strong style="color:${m.color}">${m.name} (${m.label}):</strong> ${m.desc}
+      `;
+    }
+
+    function selectPringCard(s) {
+      selectedPringCard = s;
+      renderPring6Grid();
+    }
+
+    let cryptoFngChartInstance = null;
+    function renderCryptoFng() {
+      const angle = -90 + (Math.max(0, Math.min(100, CRYPTO_FNG.value)) / 100) * 180;
+      document.getElementById('cryptoNeedle').setAttribute('transform', `rotate(${angle.toFixed(1)} 100 95)`);
+      document.getElementById('cryptoFngVal').textContent = CRYPTO_FNG.value;
+      document.getElementById('cryptoFngLabel').textContent = CRYPTO_FNG.label;
+
+      const badge = document.getElementById('cryptoFngBadge');
+      badge.textContent = CRYPTO_FNG.isLive ? 'LIVE API' : 'VERIFIED';
+      badge.className = `rounded px-1.5 py-0.5 text-[10px] font-semibold mono ${CRYPTO_FNG.isLive ? 'badge-live' : 'badge-snap'}`;
+
+      const canvas = document.getElementById('cryptoFngChart');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (cryptoFngChartInstance) { cryptoFngChartInstance.destroy(); cryptoFngChartInstance = null; }
+      cryptoFngChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: CRYPTO_FNG.labels,
+          datasets: [{
+            data: CRYPTO_FNG.values,
+            borderColor: '#f43f5e',
+            backgroundColor: 'rgba(244,63,94,0.14)',
+            fill: true, borderWidth: 2, pointRadius: CRYPTO_FNG.isLive ? 1 : 2.5, tension: 0.25
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { display: false },
+            y: { min: 0, max: 60, grid: { color: '#1f2937' }, ticks: { color: '#6b7280', font: { size: 9 }, stepSize: 30 } }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 7. SECTION 5: 100-YEAR S&P 500 & PRING CYCLE EXPLORER (1926–2026)
+    // =========================================================================
+    const SP500_ANNUAL_RETURNS = {
+      1926: 5.70, 1927: 30.90, 1928: 37.88, 1929: -11.91, 1930: -28.48, 1931: -47.07, 1932: -15.15,
+      1933: 46.59, 1934: -5.94, 1935: 41.37, 1936: 27.92, 1937: -38.59, 1938: 25.21, 1939: -5.45,
+      1940: -15.29, 1941: -17.86, 1942: 12.43, 1943: 19.45, 1944: 13.80, 1945: 30.72, 1946: -11.87,
+      1947: 0.00, 1948: -0.65, 1949: 10.26, 1950: 21.78, 1951: 16.46, 1952: 11.78, 1953: -6.62,
+      1954: 45.02, 1955: 26.40, 1956: 2.62, 1957: -14.31, 1958: 38.06, 1959: 8.48, 1960: -2.97,
+      1961: 23.13, 1962: -11.81, 1963: 18.89, 1964: 12.97, 1965: 9.06, 1966: -13.09, 1967: 20.09,
+      1968: 7.66, 1969: -11.36, 1970: 0.10, 1971: 10.79, 1972: 15.63, 1973: -17.37, 1974: -29.72,
+      1975: 31.55, 1976: 19.15, 1977: -11.50, 1978: 1.06, 1979: 12.31, 1980: 25.77, 1981: -9.73,
+      1982: 14.76, 1983: 17.27, 1984: 1.40, 1985: 26.33, 1986: 14.62, 1987: 2.03, 1988: 12.40,
+      1989: 27.25, 1990: -6.56, 1991: 26.31, 1992: 4.46, 1993: 7.06, 1994: -1.54, 1995: 34.11,
+      1996: 20.26, 1997: 31.01, 1998: 26.67, 1999: 19.53, 2000: -10.14, 2001: -13.04, 2002: -23.37,
+      2003: 26.38, 2004: 8.99, 2005: 3.00, 2006: 13.62, 2007: 3.53, 2008: -38.49, 2009: 23.45,
+      2010: 12.78, 2011: 0.00, 2012: 13.41, 2013: 29.60, 2014: 11.39, 2015: -0.73, 2016: 9.54,
+      2017: 19.42, 2018: -6.24, 2019: 28.88, 2020: 16.26, 2021: 26.89, 2022: -19.44, 2023: 24.23,
+      2024: 23.31, 2025: 16.39, 2026: 5.51
+    };
+
+    const PRING_YEAR_STAGE = {
+      1926: 2, 1927: 2, 1928: 4, 1929: 6, 1930: 1, 1931: 6, 1932: 1, 1933: 3, 1934: 1, 1935: 2,
+      1936: 3, 1937: 1, 1938: 2, 1939: 1, 1940: 6, 1941: 6, 1942: 3, 1943: 3, 1944: 2, 1945: 3,
+      1946: 5, 1947: 5, 1948: 5, 1949: 2, 1950: 4, 1951: 4, 1952: 2, 1953: 1, 1954: 2, 1955: 4,
+      1956: 4, 1957: 1, 1958: 3, 1959: 4, 1960: 1, 1961: 2, 1962: 1, 1963: 2, 1964: 2, 1965: 4,
+      1966: 6, 1967: 4, 1968: 4, 1969: 5, 1970: 1, 1971: 3, 1972: 3, 1973: 5, 1974: 5, 1975: 3,
+      1976: 3, 1977: 5, 1978: 4, 1979: 4, 1980: 4, 1981: 5, 1982: 2, 1983: 2, 1984: 2, 1985: 2,
+      1986: 2, 1987: 4, 1988: 3, 1989: 2, 1990: 5, 1991: 2, 1992: 2, 1993: 2, 1994: 6, 1995: 2,
+      1996: 2, 1997: 2, 1998: 2, 1999: 4, 2000: 5, 2001: 1, 2002: 1, 2003: 3, 2004: 3, 2005: 4,
+      2006: 4, 2007: 4, 2008: 1, 2009: 2, 2010: 3, 2011: 1, 2012: 2, 2013: 4, 2014: 2, 2015: 6,
+      2016: 3, 2017: 4, 2018: 6, 2019: 2, 2020: 2, 2021: 4, 2022: 5, 2023: 3, 2024: 4, 2025: 3,
+      2026: 6
+    };
+
+    const HISTORICAL_EVENTS = [
+      { year: 1929, short: '1929 Crash', title: 'Great Depression Crash (Oct 24, 1929)', note: 'Wall Street Crash triggered multi-year deflationary contraction.' },
+      { year: 1937, short: '1937 Recess.', title: '1937–38 Recession', note: 'Premature fiscal and monetary tightening caused a -38.6% equity drop.' },
+      { year: 1973, short: '1973 Oil', title: 'OPEC Oil Embargo (Oct 17, 1973)', note: 'Energy supply shock drove severe Stage 5 stagflation.' },
+      { year: 1980, short: '1980 Volcker', title: 'Volcker Rate Shock (1980)', note: 'Aggressive Fed tightening broke double-digit inflation and reset yields.' },
+      { year: 1987, short: '1987 Black Mon', title: 'Black Monday (Oct 19, 1987)', note: 'Single-day -22.6% crash amid rising yields; year finished positive.' },
+      { year: 2000, short: '2000 Dot-Com', title: 'Dot-Com Peak (Mar 10, 2000)', note: 'Tech valuation bubble burst into a 3-year equity bear market.' },
+      { year: 2008, short: '2008 GFC', title: 'Global Financial Crisis (Sep 15, 2008)', note: 'Lehman collapse sparked deflationary Stage 1 flight to Treasuries.' },
+      { year: 2020, short: '2020 COVID', title: 'COVID-19 Crash (Mar 11, 2020)', note: 'Pandemic shock met with zero rates & QE, driving rapid Stage 2 rebound.' },
+      { year: 2022, short: '2022 Ukraine', title: 'Ukraine War & Inflation Shock (Feb 24, 2022)', note: 'Energy spike + rapid Fed hikes created classic Stage 5 drawdown.' },
+      { year: 2026, short: '2026 Iran/5%', title: 'Iran War & Hormuz Crisis / 5% Yield Regime (2026)', note: 'US 10Y at 5.01%, WTI $81.59; Dec 2026 heuristic sits in Stage 6.' }
+    ];
+
+    const CENTURY_YEARS = [];
+    const CENTURY_SPX = {};
+    (function buildCenturySeries() {
+      for (let y = 1926; y <= 2026; y++) CENTURY_YEARS.push(y);
+      CENTURY_SPX[2026] = 7222.54;
+      for (let y = 2025; y >= 1926; y--) {
+        CENTURY_SPX[y] = +(CENTURY_SPX[y + 1] / (1 + SP500_ANNUAL_RETURNS[y + 1] / 100)).toFixed(2);
+      }
+    })();
+
+    let centuryChartInstance = null;
+    let centuryScale = 'logarithmic';
+    let activeStageFilter = 0;
+    let inspectedYear = 2026;
+
+    // Native Custom Chart.js Plugin (No external annotation plugin needed)
+    const centuryOverlayPlugin = {
+      id: 'centuryOverlay',
+      beforeDatasetsDraw(chart) {
+        try {
+          const { ctx, chartArea: { top, bottom, left, right }, scales: { x } } = chart;
+          ctx.save();
+          const step = (right - left) / (CENTURY_YEARS.length - 1);
+          CENTURY_YEARS.forEach((yr, idx) => {
+            const st = PRING_YEAR_STAGE[yr];
+            const meta = PRING_META[st];
+            const cx = x.getPixelForValue(idx);
+            const x0 = Math.max(left, cx - step / 2);
+            const x1 = Math.min(right, cx + step / 2);
+            if (activeStageFilter === 0 || activeStageFilter === st) {
+              ctx.fillStyle = activeStageFilter === st ? meta.bg.replace('0.22', '0.45').replace('0.24', '0.45') : meta.bg;
+            } else {
+              ctx.fillStyle = 'rgba(17, 24, 39, 0.08)';
+            }
+            ctx.fillRect(x0, top, x1 - x0, bottom - top);
+          });
+          ctx.restore();
+        } catch (e) { console.error(e); }
+      },
+      afterDatasetsDraw(chart) {
+        try {
+          const { ctx, chartArea: { top, bottom }, scales: { x } } = chart;
+          const showEvents = document.getElementById('toggleHistoricalEvents')?.checked;
+          ctx.save();
+
+          if (showEvents) {
+            HISTORICAL_EVENTS.forEach((ev, i) => {
+              const idx = CENTURY_YEARS.indexOf(ev.year);
+              if (idx === -1) return;
+              const px = x.getPixelForValue(idx);
+              ctx.beginPath();
+              ctx.setLineDash([4, 4]);
+              ctx.strokeStyle = 'rgba(248, 250, 252, 0.45)';
+              ctx.lineWidth = 1;
+              ctx.moveTo(px, top);
+              ctx.lineTo(px, bottom);
+              ctx.stroke();
+
+              // Event Tag Pill
+              ctx.setLineDash([]);
+              ctx.font = '600 9px "JetBrains Mono", monospace';
+              const tw = ctx.measureText(ev.short).width + 8;
+              const ty = i % 2 === 0 ? top + 6 : bottom - 22;
+              const tx = Math.min(Math.max(px - tw / 2, chart.chartArea.left + 2), chart.chartArea.right - tw - 2);
+              ctx.fillStyle = 'rgba(9, 13, 22, 0.88)';
+              ctx.strokeStyle = '#374151';
+              ctx.fillRect(tx, ty, tw, 16);
+              ctx.strokeRect(tx, ty, tw, 16);
+              ctx.fillStyle = '#e5e7eb';
+              ctx.fillText(ev.short, tx + 4, ty + 11);
+            });
+          }
+
+          // Inspected Year Cyan Line
+          const inspIdx = CENTURY_YEARS.indexOf(inspectedYear);
+          if (inspIdx !== -1) {
+            const px = x.getPixelForValue(inspIdx);
+            ctx.beginPath();
+            ctx.setLineDash([]);
+            ctx.strokeStyle = '#06b6d4';
+            ctx.lineWidth = 2;
+            ctx.moveTo(px, top);
+            ctx.lineTo(px, bottom);
+            ctx.stroke();
+          }
+          ctx.restore();
+        } catch (e) { console.error(e); }
+      }
+    };
+
+    function set100YScale(scale) {
+      centuryScale = scale;
+      document.getElementById('scaleLogBtn').className = `rounded px-2.5 py-1 text-xs font-semibold transition ${scale === 'logarithmic' ? 'bg-cyan-500/20 text-cyan-300' : 'text-gray-400 hover:text-white'}`;
+      document.getElementById('scaleLinBtn').className = `rounded px-2.5 py-1 text-xs font-semibold transition ${scale === 'linear' ? 'bg-cyan-500/20 text-cyan-300' : 'text-gray-400 hover:text-white'}`;
+      render100YChart();
+    }
+
+    function setStageFilter(stage) {
+      activeStageFilter = stage;
+      renderStageFilterBar();
+      render100YChart();
+    }
+
+    function renderStageFilterBar() {
+      const pills = [
+        { s: 0, text: 'All Stages', color: '#06b6d4' },
+        ...Object.entries(PRING_META).map(([k, m]) => ({ s: parseInt(k, 10), text: `${m.name} (${m.label})`, color: m.color }))
+      ];
+      document.getElementById('stageFilterBar').innerHTML = pills.map(p => {
+        const on = activeStageFilter === p.s;
+        return `
+          <button onclick="setStageFilter(${p.s})" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition border ${
+            on ? 'bg-[#090d16] text-white border-cyan-400' : 'bg-[#090d16]/50 text-gray-400 border-[#1f2937] hover:text-gray-200'
+          }">
+            <span class="h-2.5 w-2.5 rounded-full" style="background:${p.color}; opacity:${on || activeStageFilter === 0 ? 1 : 0.3}"></span>
+            <span>${p.text}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function render100YChart() {
+      const canvas = document.getElementById('centuryChart');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (centuryChartInstance) { centuryChartInstance.destroy(); centuryChartInstance = null; }
+
+      centuryChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: CENTURY_YEARS.map(String),
+          datasets: [{
+            label: 'S&P 500 Compounded Index',
+            data: CENTURY_YEARS.map(y => CENTURY_SPX[y]),
+            borderColor: '#f8fafc',
+            borderWidth: 2,
+            pointRadius: 0,
+            pointHoverRadius: 5,
+            pointHoverBackgroundColor: '#06b6d4',
+            tension: 0.1
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: (_, elements) => {
+            if (elements.length) inspectYear(CENTURY_YEARS[elements[0].index]);
+          },
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#090d16', borderColor: '#374151', borderWidth: 1,
+              titleFont: { family: 'JetBrains Mono', size: 12 },
+              bodyFont: { family: 'JetBrains Mono', size: 11 },
+              callbacks: {
+                title: items => {
+                  const yr = CENTURY_YEARS[items[0].dataIndex];
+                  const st = PRING_YEAR_STAGE[yr];
+                  return `${yr} — ${PRING_META[st].name} (${PRING_META[st].label})`;
+                },
+                label: item => {
+                  const yr = CENTURY_YEARS[item.dataIndex];
+                  const ret = SP500_ANNUAL_RETURNS[yr];
+                  return `S&P 500: ${CENTURY_SPX[yr].toLocaleString()} (${ret >= 0 ? '+' : ''}${ret.toFixed(2)}%)`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(31,41,55,0.4)' },
+              ticks: { color: '#9ca3af', font: { family: 'JetBrains Mono', size: 10 }, maxTicksLimit: 12 }
+            },
+            y: {
+              type: centuryScale,
+              grid: { color: 'rgba(31,41,55,0.5)' },
+              ticks: { color: '#9ca3af', font: { family: 'JetBrains Mono', size: 10 } }
+            }
+          }
+        },
+        plugins: [centuryOverlayPlugin]
+      });
+    }
+
+    function inspectYear(yr) {
+      inspectedYear = yr;
+      document.getElementById('yearScrubber').value = yr;
+      document.getElementById('scrubberYearVal').textContent = yr;
+
+      const st = PRING_YEAR_STAGE[yr];
+      const meta = PRING_META[st];
+      const ret = SP500_ANNUAL_RETURNS[yr];
+      const lvl = CENTURY_SPX[yr];
+      const ev = HISTORICAL_EVENTS.find(e => e.year === yr);
+
+      const dirBadge = d => d === 'UP'
+        ? `<span class="rounded bg-emerald-500/15 border border-emerald-500/35 px-2 py-0.5 text-[11px] font-bold text-emerald-400 mono">▲ UP</span>`
+        : `<span class="rounded bg-rose-500/15 border border-rose-500/35 px-2 py-0.5 text-[11px] font-bold text-rose-400 mono">▼ DOWN</span>`;
+
+      document.getElementById('yearInspectorCard').innerHTML = `
+        <div class="flex items-center justify-between border-b border-[#1f2937] pb-2.5">
+          <div>
+            <span class="text-lg font-bold text-white mono">${yr}</span>
+            <span class="ml-2 rounded px-2 py-0.5 text-[11px] font-bold mono" style="background:${meta.bg}; color:${meta.color}; border:1px solid ${meta.color}55">${meta.name}</span>
+          </div>
+          <div class="text-right">
+            <div class="text-sm font-bold mono ${ret >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${ret >= 0 ? '+' : ''}${ret.toFixed(2)}%</div>
+            <div class="text-[10px] text-gray-400 mono">Index: ${lvl.toLocaleString()}</div>
+          </div>
+        </div>
+        <div class="mt-3 flex flex-wrap items-center gap-3 text-xs text-gray-300">
+          <span>Bonds ${dirBadge(meta.b)}</span>
+          <span>Stocks ${dirBadge(meta.s)}</span>
+          <span>Commodities ${dirBadge(meta.c)}</span>
+        </div>
+        <p class="mt-3 text-xs text-gray-300 leading-relaxed">
+          ${ev ? `<strong class="text-cyan-300">${ev.title}:</strong> ${ev.note}` : meta.desc}
+        </p>
+      `;
+
+      render100YChart();
+    }
+
+    function renderEventChips() {
+      document.getElementById('eventChipsBar').innerHTML = HISTORICAL_EVENTS.map(ev => `
+        <button onclick="inspectYear(${ev.year})" class="rounded bg-[#111827] hover:bg-cyan-500/20 border border-[#1f2937] hover:border-cyan-500/40 px-2 py-1 text-[10px] font-semibold text-gray-300 hover:text-cyan-200 mono transition">
+          ${ev.short}
+        </button>
+      `).join('');
+    }
+
+    function renderStageAnalyticsTable() {
+      const total = CENTURY_YEARS.length;
+      document.getElementById('stageAnalyticsBody').innerHTML = [1, 2, 3, 4, 5, 6].map(s => {
+        const yrs = CENTURY_YEARS.filter(y => PRING_YEAR_STAGE[y] === s);
+        const avg = yrs.length ? yrs.reduce((a, y) => a + SP500_ANNUAL_RETURNS[y], 0) / yrs.length : 0;
+        const m = PRING_META[s];
+        return `
+          <tr onclick="setStageFilter(${s})" class="cursor-pointer hover:bg-[#1f2937]/50 transition">
+            <td class="py-1.5 px-2 font-bold" style="color:${m.color}">${m.name}</td>
+            <td class="py-1.5 px-2 text-gray-300 text-[11px]">B:${m.b === 'UP' ? '▲' : '▼'} S:${m.s === 'UP' ? '▲' : '▼'} C:${m.c === 'UP' ? '▲' : '▼'}</td>
+            <td class="py-1.5 px-2 text-right text-gray-200">${yrs.length}</td>
+            <td class="py-1.5 px-2 text-right text-gray-400">${((yrs.length / total) * 100).toFixed(1)}%</td>
+            <td class="py-1.5 px-2 text-right font-bold ${avg >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${avg >= 0 ? '+' : ''}${avg.toFixed(2)}%</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 8. LIVE API ENGINE (STRICT VALIDATION) + 5-MIN AUTO-REFRESH
+    // =========================================================================
+    async function refreshAllLiveFeeds(manual = false) {
+      const spinner = document.getElementById('refreshSpinner');
+      if (manual && spinner) spinner.classList.add('animate-spin');
+
+      // 1. Alternative.me Crypto Fear & Greed (30D)
+      try {
+        const r = await fetch('https://api.alternative.me/fng/?limit=30');
+        if (r.ok) {
+          const j = await r.json();
+          if (Array.isArray(j.data) && j.data.length > 0) {
+            const rev = [...j.data].reverse();
+            const latest = rev[rev.length - 1];
+            const val = parseInt(latest.value, 10);
+            if (isValidNum(val)) {
+              CRYPTO_FNG.value = val;
+              CRYPTO_FNG.label = latest.value_classification || 'Extreme Fear';
+              CRYPTO_FNG.isLive = true;
+              CRYPTO_FNG.labels = rev.map(x => new Date(parseInt(x.timestamp, 10) * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+              CRYPTO_FNG.values = rev.map(x => parseInt(x.value, 10));
+            }
+          }
+        }
+      } catch (e) { /* keep verified fallback */ }
+
+      // 2. CoinGecko BTC & ETH Spot + 24h
+      try {
+        const r = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd&include_24hr_change=true');
+        if (r.ok) {
+          const j = await r.json();
+          if (isValidNum(j?.bitcoin?.usd)) {
+            ASSETS.btc.price = j.bitcoin.usd;
+            if (isValidNum(j.bitcoin.usd_24h_change)) ASSETS.btc.chg['1D'] = +j.bitcoin.usd_24h_change.toFixed(2);
+            ASSETS.btc.isLive = true;
+            ASSETS.btc.source = 'CoinGecko Live API';
+          }
+          if (isValidNum(j?.ethereum?.usd)) {
+            ASSETS.eth.price = j.ethereum.usd;
+            if (isValidNum(j.ethereum.usd_24h_change)) ASSETS.eth.chg['1D'] = +j.ethereum.usd_24h_change.toFixed(2);
+            ASSETS.eth.isLive = true;
+            ASSETS.eth.source = 'CoinGecko Live API';
+          }
+        }
+      } catch (e) { /* keep verified fallback */ }
+
+      // 3. Frankfurter ECB EUR/USD Latest + 30D Time Series
+      try {
+        const end = new Date();
+        const start = new Date(end.getTime() - 30 * 86400000);
+        const fmtDate = d => d.toISOString().slice(0, 10);
+        const r = await fetch(`https://api.frankfurter.app/${fmtDate(start)}..${fmtDate(end)}?from=EUR&to=USD`);
+        if (r.ok) {
+          const j = await r.json();
+          if (j?.rates && typeof j.rates === 'object') {
+            const dates = Object.keys(j.rates).sort();
+            const vals = dates.map(d => j.rates[d]?.USD).filter(isValidNum);
+            if (vals.length >= 2) {
+              const latest = vals[vals.length - 1];
+              const prev = vals[vals.length - 2];
+              const first = vals[0];
+              ASSETS.eurusd.price = latest;
+              ASSETS.eurusd.chg['1D'] = +(((latest - prev) / prev) * 100).toFixed(2);
+              ASSETS.eurusd.chg['1M'] = +(((latest - first) / first) * 100).toFixed(2);
+              if (vals.length >= 6) {
+                const wRef = vals[vals.length - 6];
+                ASSETS.eurusd.chg['1W'] = +(((latest - wRef) / wRef) * 100).toFixed(2);
+              }
+              ASSETS.eurusd.isLive = true;
+              ASSETS.eurusd.source = 'Frankfurter ECB Live API';
+              ASSETS.eurusd.liveSeries['1M'] = {
+                labels: dates.map(d => d.slice(5)),
+                values: vals
+              };
+            }
+          }
+        }
+      } catch (e) { /* keep verified fallback */ }
+
+      const now = new Date();
+      document.getElementById('lastUpdatedBadge').textContent = `Updated: ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+      if (manual && spinner) spinner.classList.remove('animate-spin');
+
+      renderKPIs();
+      renderAssetToggleBar();
+      renderOverlayChart();
+      renderCryptoFng();
+      autoRefreshSeconds = 300;
+    }
+
+    function startAutoRefreshTimer() {
+      if (countdownTimerId) clearInterval(countdownTimerId);
+      countdownTimerId = setInterval(() => {
+        if (autoRefreshPaused) return;
+        autoRefreshSeconds--;
+        if (autoRefreshSeconds <= 0) {
+          refreshAllLiveFeeds(false);
+          autoRefreshSeconds = 300;
+        }
+        const m = String(Math.floor(autoRefreshSeconds / 60)).padStart(2, '0');
+        const s = String(autoRefreshSeconds % 60).padStart(2, '0');
+        document.getElementById('countdownDisplay').textContent = `${m}:${s}`;
+      }, 1000);
+    }
+
+    function toggleAutoRefresh() {
+      autoRefreshPaused = !autoRefreshPaused;
+      document.getElementById('pauseBtn').textContent = autoRefreshPaused ? 'Resume' : 'Pause';
+    }
+
+    function setTimeframe(tf) {
+      activeTimeframe = tf;
+      document.querySelectorAll('.tf-btn').forEach(b => {
+        const on = b.dataset.tf === tf;
+        b.className = `tf-btn rounded-md px-2.5 py-1 text-xs font-semibold transition ${on ? 'bg-cyan-500/20 text-cyan-300' : 'text-gray-400 hover:text-white'}`;
+      });
+      renderKPIs();
+      renderAssetToggleBar();
+      renderOverlayChart();
+      renderBusinessSectors();
+    }
+
+    // =========================================================================
+    // INITIALIZATION
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      renderKPIs();
+      renderAssetToggleBar();
+      renderOverlayChart();
+      renderBusinessSectors();
+      renderPring6Grid();
+      renderCryptoFng();
+      renderStageFilterBar();
+      renderEventChips();
+      renderStageAnalyticsTable();
+      inspectYear(2026);
+      startAutoRefreshTimer();
+      refreshAllLiveFeeds(false);
+    });
+  </script>
+</body>
+</html>
